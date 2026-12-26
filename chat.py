@@ -2,7 +2,7 @@ import duckdb
 import streamlit as st
 from google import genai
 
-MODEL = "gemini-3.8-flash"  # if it fails, try "gemini-3.5-flash-lite"
+MODEL = "gemini-3.5-flash-lite"
 
 SCHEMA = """Table orders: one row per DELIVERED order of a grocery app.
 customer_id, city (Mumbai, Bengaluru, Gurugram, Hyderabad), store_id,
@@ -43,12 +43,7 @@ def ask_the_data(data):
     if not st.button("Ask") or not question:
         return
     try:
-        sql = make_sql(question)
-        if sql.upper().startswith("CANNOT"):
-            st.info("This data cannot answer that question.")
-            return
-        st.dataframe(run_safely(sql, data), hide_index=True)
-        with st.expander("SQL used"):
-            st.code(sql, language="sql")
-    except Exception as error:
-        st.error(f"Could not answer: {error}")
+        text = client.models.generate_content(model=MODEL, contents=prompt).text
+    except Exception:
+        text = client.models.generate_content(
+            model="gemini-3.8-flash", contents=prompt).text
