@@ -96,3 +96,6 @@ bars = base.mark_bar().encode(
 labels = base.mark_text(dy=-8, fontSize=12).encode(text=alt.Text("contribution_margin:Q", format=".0f"))
 zero = alt.Chart(pd.DataFrame({"y": [0]})).mark_rule(color="gray").encode(y="y:Q")
 st.altair_chart(bars + zero + labels, width="stretch")
+
+from chat import ask_the_data
+ask_the_data(load())
