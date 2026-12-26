@@ -2,7 +2,7 @@ import duckdb
 import streamlit as st
 from google import genai
 
-MODEL = "gemini-3.5-flash-lite"
+MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash"]  # second is the backup
 
 SCHEMA = """Table orders: one row per DELIVERED order of a grocery app.
 customer_id, city (Mumbai, Bengaluru, Gurugram, Hyderabad), store_id,
@@ -20,7 +20,10 @@ Use period = 'Since launch' unless the question asks about before launch.
 If the columns cannot answer it, reply with exactly: CANNOT
 Reply with the SQL only, no explanation and no markdown.
 Question: {question}"""
-    text = client.models.generate_content(model=MODEL, contents=prompt).text
+    try:
+        text = client.models.generate_content(model=MODELS[0], contents=prompt).text
+    except Exception:
+        text = client.models.generate_content(model=MODELS[1], contents=prompt).text
     return text.replace("```sql", "").replace("```", "").strip()
 
 
@@ -43,7 +46,12 @@ def ask_the_data(data):
     if not st.button("Ask") or not question:
         return
     try:
-        text = client.models.generate_content(model=MODEL, contents=prompt).text
-    except Exception:
-        text = client.models.generate_content(
-            model="gemini-3.8-flash", contents=prompt).text
+        sql = make_sql(question)
+        if sql.upper().startswith("CANNOT"):
+            st.info("This data cannot answer that question.")
+            return
+        st.dataframe(run_safely(sql, data), hide_index=True)
+        with st.expander("SQL used"):
+            st.code(sql, language="sql")
+    except Exception as error:
+        st.error(f"Could not answer: {error}")
